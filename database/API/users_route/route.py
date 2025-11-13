@@ -1,8 +1,10 @@
+from datetime import datetime, date, time
+
 from fastapi import APIRouter, status, HTTPException, Depends
 from sqlalchemy.orm import Session
 
-from . import pydantic_models as pd_md 
-from DataBase.core.db_connection import get_db 
+from . import pydantic_models as pd_md
+from DataBase.core.db_connection import get_db
 from DataBase.repositories import UserRepo
 from ..functions import FunctionsAPI as Func_API
 
@@ -15,6 +17,24 @@ user_router = APIRouter(
     tags=['user']
 )
 
+def _normalize_datetime(value: datetime | date | str | None) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if value.strip() == '':
+            return None
+        try:
+            return datetime.fromisoformat(value)
+        except ValueError:
+            user_logger.warning(f'Failed to parse datetime from string: {value}')
+            return None
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, date):
+        return datetime.combine(value, time.min)
+    return value
+
+
 @user_router.post('/create/user')
 async def create_user_route(user: pd_md.User_create, db: Session = Depends(get_db)):
     """
@@ -22,7 +42,14 @@ async def create_user_route(user: pd_md.User_create, db: Session = Depends(get_d
     """
     try:
         user_logger.info('Request to create a new employee')
-        created_user = UserRepo(db).create_user(**user.__dict__)
+        payload = user.model_dump()
+        created_user = UserRepo(db).create_user(
+            full_name=payload['full_name'],
+            position=payload['position'],
+            secret_key=payload['secret_key'],
+            create_time=_normalize_datetime(payload.get('create_time')) or datetime.utcnow(),
+            kill_time=_normalize_datetime(payload.get('kill_time'))
+        )
 
         if created_user is None:
             raise HTTPException(
@@ -111,7 +138,10 @@ async def get_all_user_api(db: Session = Depends(get_db)):
 async def update_user_api(user_id: int, user: pd_md.User_update, db: Session = Depends(get_db)):
     try:
         user_logger.info(f'User update request: user_id={user_id}')
-        new_user = UserRepo(db).update_user(user_id, **user.__dict__)
+        update_payload = user.model_dump(exclude_unset=True)
+        if 'kill_time' in update_payload:
+            update_payload['kill_time'] = _normalize_datetime(update_payload['kill_time'])
+        new_user = UserRepo(db).update_user(user_id, **update_payload)
         user_logger.info('User updated')
 
         if new_user is None:

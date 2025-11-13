@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
 import logging
@@ -20,6 +21,15 @@ main_log.info('Tables created')
 
 app = FastAPI()
 main_log.info('FastAPI object initialized')
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+main_log.info('CORS middleware configured')
 
 main_log.info('Connecting routers')
 app.include_router(API.user_router)

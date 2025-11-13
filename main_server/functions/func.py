@@ -1,18 +1,24 @@
-import requests
-
 import logging
+import os
+
+import requests
 
 from crypto import generate_key
 
 func_logger = logging.getLogger(__name__)
 
+DATABASE_API_URL = os.getenv('DATABASE_API_URL', 'http://localhost:8000')
+
+
 class Database:
     @staticmethod
     def get_user_key_properties(user_id: int):
         func_logger.info(f'Getting a koluch from the base: {user_id}')
-        key = requests.get(f'http://localhost:8000/user/get/key/properties/user/{user_id}')
+        response = requests.get(f'{DATABASE_API_URL}/user/get/key/properties/user/{user_id}')
+        response.raise_for_status()
         func_logger.info('Key received')
-        return key.json()
+        return response.json()
+
 
 class Password:
     @staticmethod

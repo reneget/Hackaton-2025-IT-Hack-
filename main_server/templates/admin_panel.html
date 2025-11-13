@@ -208,6 +208,13 @@
         let filteredUsers = [];
         let editingUserId = null;
 
+        function formatDateToISO(dateValue) {
+            if (!dateValue) {
+                return null;
+            }
+            return `${dateValue}T00:00:00`;
+        }
+
         // Проверка авторизации
         function checkAuth() {
             const isLoggedIn = localStorage.getItem('adminLoggedIn');
@@ -403,7 +410,7 @@
                         full_name: document.getElementById('editFio').value,
                         position: document.getElementById('editRole').value,
                         secret_key: document.getElementById('editSecret').value,
-                        kill_time: document.getElementById('editEndDate').value,
+                        kill_time: formatDateToISO(document.getElementById('editEndDate').value),
                         is_active: document.getElementById('editActive').value === 'true'
                     };
                     const response = await fetch(`http://localhost:8000/user/update/user/${editingUserId}`, {
@@ -430,7 +437,7 @@
                     full_name: document.getElementById('createFio').value,
                     position: document.getElementById('createRole').value,
                     secret_key: document.getElementById('createSecret').value,
-                    kill_time: document.getElementById('createEndDate').value,
+                    kill_time: formatDateToISO(document.getElementById('createEndDate').value),
                     is_active: document.getElementById('createActive').value === 'true'
                 };
                 const response = await fetch('http://localhost:8000/user/create/user', {

@@ -1,0 +1,75 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: mydatabase
+      POSTGRES_USER: pivan
+      POSTGRES_PASSWORD: pivan1234
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pivan -d mydatabase"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-net
+
+  loki:
+    image: grafana/loki:latest
+    ports:
+      - "3100:3100"
+    networks:
+      - app-net
+
+  grafana:
+    image: grafana/grafana:latest
+    depends_on:
+      - loki
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    networks:
+      - app-net
+
+  database:
+    build:
+      context: ./database
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql+psycopg2://pivan:pivan1234@postgres:5432/mydatabase
+      LOKI_URL: http://loki:3100
+    ports:
+      - "8000:8000"
+    networks:
+      - app-net
+
+  main_server:
+    build:
+      context: ./main_server
+    depends_on:
+      - database
+    environment:
+      DATABASE_API_URL: http://database:8000
+      LOKI_URL: http://loki:3100
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin
+    ports:
+      - "8001:8001"
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+
